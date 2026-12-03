@@ -288,7 +288,7 @@ accountRouter.patch('/profile', requireAuth, (req, res) => {
   for (const [column, value] of Object.entries(map)) {
     if (value !== undefined) {
       fields.push(`${column} = ?`);
-      values.push(value);
+      values.push(value as string | number);
     }
   }
   getProfile(user.id);

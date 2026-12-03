@@ -72,7 +72,7 @@ function weeklySeries(userId: number) {
   return days;
 }
 
-function lessonList(userId: number) {
+function lessonList(userId: number): Array<Record<string, unknown> & { completed: boolean }> {
   const lessons = db
     .prepare(
       `SELECT l.id, l.slug, l.title, l.level, l.skill, l.duration_min, l.summary, l.order_index,

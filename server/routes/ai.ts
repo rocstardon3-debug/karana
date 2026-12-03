@@ -269,5 +269,5 @@ aiRouter.post('/stt', requireAuth, express.raw({ type: ['audio/*', 'application/
 
 aiRouter.get('/usage', requireAuth, (req, res) => {
   const profile = getProfile(currentUser(req).id);
-  res.json({ usage: consumeAiUsage(profile.user_id, profile.plan, true) });
+  res.json({ usage: consumeAiUsage(profile.user_id, profile.plan) });
 });
