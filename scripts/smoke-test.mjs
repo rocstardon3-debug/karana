@@ -109,7 +109,7 @@ async function main() {
   }
 
   const vocab = await req('GET', '/api/vocabulary');
-  const firstWord = vocab.json?.words?.[0];
+  const firstWord = vocab.json?.vocabulary?.[0];
   check('vocabulary list returns words with meanings', vocab.status === 200 && Boolean(firstWord?.meaning), `status ${vocab.status}`);
   if (firstWord) {
     const saved = await req('POST', `/api/vocabulary/${firstWord.id}/save`, { saved: true });
@@ -136,7 +136,7 @@ async function main() {
   check('speaking scenarios are seeded', speaking.status === 200 && (speaking.json?.scenarios?.length ?? 0) > 0);
 
   const progress = await req('GET', '/api/progress');
-  check('progress endpoint returns totals', progress.status === 200 && Boolean(progress.json?.totals), `status ${progress.status}`);
+  check('progress endpoint returns totals', progress.status === 200 && Boolean(progress.json?.summary), `status ${progress.status}`);
 
   const announcements = await req('GET', '/api/announcements');
   check('announcements endpoint is public', announcements.status === 200);

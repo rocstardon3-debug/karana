@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { db, initDb } from './db';
 import { ensureAdminSeed, getUserFromRequest, logEvent } from './auth';
-import { authRouter } from './routes/auth';
+import { authRouter, accountRouter } from './routes/auth';
 import { learningRouter } from './routes/learning';
 import { practiceRouter } from './routes/practice';
 import { aiRouter } from './routes/ai';
@@ -70,6 +70,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authLimiter, authRouter);
+app.use('/api', accountRouter);
 app.use('/api', learningRouter);
 app.use('/api', practiceRouter);
 app.use('/api/ai', aiRouter);
