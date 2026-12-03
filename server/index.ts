@@ -15,8 +15,13 @@ import { billingRouter } from './routes/billing';
 
 const PORT = Number(process.env.PORT || 3000);
 
-initDb();
-ensureAdminSeed();
+const readyPromise = (async () => {
+  await initDb();
+  ensureAdminSeed();
+})().catch((error) => {
+  console.error('Database initialisation failed:', error);
+  process.exit(1);
+});
 
 const app = express();
 app.disable('x-powered-by');
@@ -32,6 +37,11 @@ app.use((_req, res, next) => {
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+
+// Hold requests until the database is initialised.
+app.use((_req, _res, next) => {
+  readyPromise.then(() => next()).catch(next);
+});
 
 const apiLimiter = rateLimit({
   windowMs: 60_000,

@@ -1,17 +1,170 @@
-import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
+import initSqlJs, { type Database as SqlDatabase, type SqlValue } from 'sql.js';
 import { seedContent } from './content';
 
 const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), 'data', 'nova.db');
 
-if (DB_PATH !== ':memory:') {
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+export type RunResult = { changes: number; lastInsertRowid: number };
+
+/**
+ * Thin synchronous adapter over sql.js (SQLite compiled to WebAssembly).
+ * It mirrors the small slice of the better-sqlite3 API the app uses, so the
+ * server has real SQL with foreign keys and indexes while staying free of
+ * native build tooling (works on the sandbox and on Alpine images alike).
+ */
+export class NovaDb {
+  private inner: SqlDatabase | null = null;
+  private saveTimer: NodeJS.Timeout | null = null;
+  private closed = false;
+
+  get handle(): SqlDatabase {
+    if (!this.inner) throw new Error('Database is not ready yet');
+    return this.inner;
+  }
+
+  async open(): Promise<void> {
+    const SQL = await initSqlJs({
+      locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
+    });
+    if (DB_PATH !== ':memory:' && fs.existsSync(DB_PATH)) {
+      const bytes = fs.readFileSync(DB_PATH);
+      this.inner = new SQL.Database(bytes);
+    } else {
+      this.inner = new SQL.Database();
+    }
+    if (DB_PATH !== ':memory:') {
+      fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+    }
+    try {
+      this.handle.run('PRAGMA foreign_keys = ON;');
+    } catch {
+      /* older builds may not expose the pragma; app-level checks still apply */
+    }
+  }
+
+  private markDirty() {
+    if (DB_PATH === ':memory:' || this.closed) return;
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      this.flush();
+    }, 150);
+    if (typeof this.saveTimer.unref === 'function') this.saveTimer.unref();
+  }
+
+  flush() {
+    if (DB_PATH === ':memory:' || !this.inner) return;
+    const bytes = this.inner.export();
+    const tmp = `${DB_PATH}.tmp`;
+    try {
+      fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+      fs.writeFileSync(tmp, Buffer.from(bytes));
+      fs.renameSync(tmp, DB_PATH);
+    } catch (error) {
+      console.error('Failed to persist database:', error);
+    }
+  }
+
+  exec(sql: string) {
+    this.handle.exec(sql);
+    this.markDirty();
+  }
+
+  pragma(_statement: string) {
+    /* in-memory database: no journal mode to configure */
+  }
+
+  prepare(sql: string) {
+    const self = this;
+    return {
+      all(...params: unknown[]): Record<string, unknown>[] {
+        const stmt = self.handle.prepare(sql);
+        try {
+          stmt.bind(normalizeParams(params));
+          const rows: Record<string, unknown>[] = [];
+          while (stmt.step()) rows.push(stmt.getAsObject() as Record<string, unknown>);
+          return rows;
+        } finally {
+          stmt.free();
+        }
+      },
+      get(...params: unknown[]): Record<string, unknown> | undefined {
+        const stmt = self.handle.prepare(sql);
+        try {
+          stmt.bind(normalizeParams(params));
+          if (!stmt.step()) return undefined;
+          return stmt.getAsObject() as Record<string, unknown>;
+        } finally {
+          stmt.free();
+        }
+      },
+      run(...params: unknown[]): RunResult {
+        const stmt = self.handle.prepare(sql);
+        try {
+          stmt.run(normalizeParams(params));
+        } finally {
+          stmt.free();
+        }
+        const changes = self.handle.getRowsModified();
+        let lastInsertRowid = 0;
+        try {
+          const rows = self.handle.exec('SELECT last_insert_rowid() AS id');
+          const value = rows[0]?.values?.[0]?.[0];
+          lastInsertRowid = typeof value === 'number' ? value : Number(value ?? 0);
+        } catch {
+          lastInsertRowid = 0;
+        }
+        self.markDirty();
+        return { changes, lastInsertRowid };
+      },
+    };
+  }
+
+  transaction<T extends (...args: never[]) => unknown>(fn: T): T {
+    const self = this;
+    return function wrapped(this: unknown, ...args: never[]) {
+      self.exec('BEGIN');
+      try {
+        const result = fn.apply(this, args);
+        self.exec('COMMIT');
+        return result;
+      } catch (error) {
+        try {
+          self.exec('ROLLBACK');
+        } catch {
+          /* ignore rollback failure */
+        }
+        throw error;
+      }
+    } as T;
+  }
+
+  close() {
+    this.closed = true;
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
+    this.flush();
+    this.inner?.close();
+    this.inner = null;
+  }
 }
 
-export const db = new Database(DB_PATH);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+function normalizeParams(params: unknown[]): SqlValue[] {
+  const flat = params.length === 1 && Array.isArray(params[0]) ? (params[0] as unknown[]) : params;
+  return flat.map((value) => {
+    if (value === undefined || value === null) return null;
+    if (typeof value === 'boolean') return value ? 1 : 0;
+    if (value instanceof Date) return value.toISOString();
+    if (typeof value === 'number' || typeof value === 'string') return value;
+    if (typeof value === 'bigint') return Number(value);
+    return String(value);
+  });
+}
+
+export const db = new NovaDb();
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -282,7 +435,10 @@ CREATE INDEX IF NOT EXISTS idx_vocabulary_level ON vocabulary(level);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 `;
 
-export function initDb() {
+export async function initDb(): Promise<NovaDb> {
+  if (!(db as unknown as { inner: SqlDatabase | null }).inner) {
+    await db.open();
+  }
   db.exec(SCHEMA);
   seedContent(db);
   const settings = db.prepare('SELECT COUNT(*) AS c FROM app_settings').get() as { c: number };
@@ -293,8 +449,12 @@ export function initDb() {
     insert.run('free_ai_daily_limit', '20');
     insert.run('premium_ai_daily_limit', '300');
     insert.run('maintenance_mode', 'false');
-    insert.run('announcement_banner', 'Welcome to Nova English AI — practise speaking every day to build confidence.');
+    insert.run(
+      'announcement_banner',
+      'Welcome to Nova English AI — practise speaking every day to build confidence.'
+    );
   }
+  db.flush();
   return db;
 }
 

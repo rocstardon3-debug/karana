@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { NovaDb } from './db';
 
 /* ------------------------------------------------------------------ *
  * Original Nova English AI learning content.
@@ -869,7 +869,7 @@ export const achievements = [
   { code: 'lesson_10', title: 'Course Explorer', description: 'Complete ten lessons', icon: 'Trophy', threshold: 10 },
 ];
 
-export function seedContent(db: Database.Database) {
+export function seedContent(db: NovaDb) {
   const existing = db.prepare('SELECT COUNT(*) AS c FROM courses').get() as { c: number };
   if (existing.c > 0) return;
 
