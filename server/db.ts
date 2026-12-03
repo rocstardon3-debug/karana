@@ -24,8 +24,9 @@ export class NovaDb {
   }
 
   async open(): Promise<void> {
+    const wasmDir = resolveWasmDir();
     const SQL = await initSqlJs({
-      locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
+      locateFile: (file: string) => path.join(wasmDir, file),
     });
     if (DB_PATH !== ':memory:' && fs.existsSync(DB_PATH)) {
       const bytes = fs.readFileSync(DB_PATH);
@@ -150,6 +151,17 @@ export class NovaDb {
     this.inner?.close();
     this.inner = null;
   }
+}
+
+function resolveWasmDir(): string {
+  const candidates = [
+    path.join(process.cwd(), 'node_modules', 'sql.js', 'dist'),
+    path.join(process.cwd(), '..', 'node_modules', 'sql.js', 'dist'),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'sql-wasm.wasm'))) return dir;
+  }
+  return candidates[0];
 }
 
 function normalizeParams(params: unknown[]): SqlValue[] {
