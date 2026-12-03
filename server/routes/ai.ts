@@ -71,9 +71,8 @@ aiRouter.post('/tutor', requireAuth, async (req, res) => {
       .all(conversationId) as { role: 'user' | 'assistant'; content: string }[]
   ).reverse();
 
-  db.prepare('INSERT INTO messages (conversation_id, user_id, role, content) VALUES (?, ?, ?, ?)').run(
+  db.prepare('INSERT INTO messages (conversation_id, role, content) VALUES (?, ?, ?)').run(
     conversationId,
-    user.id,
     'user',
     message
   );
@@ -96,8 +95,8 @@ aiRouter.post('/tutor', requireAuth, async (req, res) => {
       .trim();
 
     const info = db
-      .prepare('INSERT INTO messages (conversation_id, user_id, role, content, corrections) VALUES (?, ?, ?, ?, ?)')
-      .run(conversationId, user.id, 'assistant', assistantText, JSON.stringify(reply.corrections ?? []));
+      .prepare('INSERT INTO messages (conversation_id, role, content, corrections) VALUES (?, ?, ?, ?)')
+      .run(conversationId, 'assistant', assistantText, JSON.stringify(reply.corrections ?? []));
     db.prepare("UPDATE conversations SET updated_at = datetime('now'), mode = ? WHERE id = ?").run(mode, conversationId);
 
     res.json({
