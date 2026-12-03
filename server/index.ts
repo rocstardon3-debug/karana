@@ -104,15 +104,16 @@ app.use((error: unknown, req: express.Request, res: express.Response, _next: exp
 });
 
 const server = app.listen(PORT, '0.0.0.0', () => {
-  const user = getUserFromRequest as unknown;
-  void user;
-  const admins = db.prepare("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'").get() as { c: number };
-  console.log(`Nova English AI listening on http://0.0.0.0:${PORT} (admins: ${admins.c})`);
+  console.log(`Nova English AI listening on http://0.0.0.0:${PORT}`);
   console.log(
     process.env.OPENAI_API_KEY
       ? 'AI tutor: connected'
       : 'AI tutor: not configured (add OPENAI_API_KEY for live AI; grammar uses the built-in rule engine)'
   );
+  void readyPromise.then(() => {
+    const admins = db.prepare("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'").get() as { c: number };
+    console.log(`Admin accounts ready: ${admins.c}`);
+  });
 });
 
 function shutdown(signal: string) {
