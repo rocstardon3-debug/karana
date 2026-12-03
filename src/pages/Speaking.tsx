@@ -46,7 +46,8 @@ export default function Speaking() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const speaker = useSpeaker({ rate: Number(profile.voice_speed ?? 1) || 1 });
+  const speaker = useSpeaker();
+  const speechRate = Number(profile.voice_speed ?? 1) || 1;
 
   const active = useMemo(
     () => scenarios.find((s) => s.id === activeId) ?? scenarios[0],
@@ -160,7 +161,12 @@ export default function Speaking() {
               )}
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button variant="secondary" size="sm" icon={<Volume2 className="h-4 w-4" />} onClick={() => speaker.speak(active?.prompt ?? '')}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Volume2 className="h-4 w-4" />}
+                  onClick={() => speaker.speak(active?.prompt ?? '', { rate: speechRate, lang: speechLangFor(accent) })}
+                >
                   Hear the prompt
                 </Button>
                 <Button variant="ghost" size="sm" icon={<RotateCcw className="h-4 w-4" />} onClick={reset}>

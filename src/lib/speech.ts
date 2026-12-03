@@ -234,5 +234,7 @@ export function useSpeaker(): Speaker {
 }
 
 export function speechLangFor(accent: string | undefined): string {
-  return accent === 'en-US' ? 'en-US' : accent === 'en-GB' ? 'en-GB' : 'en-IN';
+  if (accent === 'en-US' || accent === 'american') return 'en-US';
+  if (accent === 'en-GB' || accent === 'british') return 'en-GB';
+  return 'en-IN';
 }
