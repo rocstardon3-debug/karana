@@ -32,7 +32,7 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user?.profile?.onboarded) {
+    if (user?.profile?.onboarding_complete) {
       setAnswers((current) => ({
         nativeLanguage: user.profile.native_language ?? current.nativeLanguage,
         level: user.profile.level ?? current.level,
@@ -205,18 +205,18 @@ export default function Onboarding() {
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Small, daily practice beats long, rare sessions.</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {DAILY_MINUTES.map((minutes) => (
+              {DAILY_MINUTES.map((option) => (
                 <button
-                  key={minutes}
-                  onClick={() => { setAnswers({ ...answers, dailyMinutes: minutes }); next(); }}
+                  key={option.value}
+                  onClick={() => { setAnswers({ ...answers, dailyMinutes: option.value }); next(); }}
                   className={cn(
                     'rounded-2xl border p-4 text-center transition',
-                    answers.dailyMinutes === minutes
+                    answers.dailyMinutes === option.value
                       ? 'border-nova-500 bg-nova-500/10 ring-2 ring-nova-500/30'
                       : 'border-slate-200 hover:border-nova-300 dark:border-white/10'
                   )}
                 >
-                  <p className="text-2xl font-black">{minutes}</p>
+                  <p className="text-2xl font-black">{option.value}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">minutes / day</p>
                 </button>
               ))}
