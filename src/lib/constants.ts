@@ -19,7 +19,7 @@ export const GOALS = [
   { value: 'improve_grammar', label: 'Improve grammar', icon: '📝' },
   { value: 'improve_pronunciation', label: 'Improve pronunciation', icon: '🔊' },
   { value: 'improve_vocabulary', label: 'Improve vocabulary', icon: '📚' },
-  { value: 'interviews', label: 'Prepare for interviews', icon: '💼' },
+  { value: 'interview_prep', label: 'Prepare for interviews', icon: '💼' },
 ] as const;
 
 export const DAILY_MINUTES = [5, 10, 15, 30] as const;
