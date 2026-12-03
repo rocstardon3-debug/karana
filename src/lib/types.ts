@@ -14,6 +14,8 @@ export type Course = {
   lessons?: LessonSummary[];
   total_lessons?: number;
   completed_lessons?: number;
+  completed?: number;
+  progress?: number;
 };
 
 export type LessonSummary = {
@@ -71,6 +73,9 @@ export type GrammarIssue = {
   wrong?: string;
   fix?: string;
   note?: string;
+  original?: string;
+  corrected?: string;
+  explanation?: string;
 };
 
 export type GrammarResult = {

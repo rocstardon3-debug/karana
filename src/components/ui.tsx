@@ -76,12 +76,18 @@ export function SectionTitle({ title, subtitle, action }: { title: string; subti
   );
 }
 
-export function Badge({ children, tone = 'nova', className }: { children: ReactNode; tone?: 'nova' | 'mint' | 'sun' | 'rose' | 'slate'; className?: string }) {
+export type BadgeTone = 'nova' | 'mint' | 'sun' | 'rose' | 'slate' | 'brand' | 'success' | 'warning' | 'danger';
+
+export function Badge({ children, tone = 'nova', className }: { children: ReactNode; tone?: BadgeTone; className?: string }) {
   const tones: Record<string, string> = {
     nova: 'bg-nova-500/10 text-nova-600 dark:text-nova-300',
+    brand: 'bg-nova-500/10 text-nova-600 dark:text-nova-300',
     mint: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
+    success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
     sun: 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
+    warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
     rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-300',
+    danger: 'bg-rose-500/10 text-rose-600 dark:text-rose-300',
     slate: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
   };
   return (
@@ -105,21 +111,22 @@ export function Progress({ value, className, tone = 'nova' }: { value: number; c
   );
 }
 
-export function Spinner({ label }: { label?: string }) {
+export function Spinner({ label, className }: { label?: string; className?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500 dark:text-slate-400">
+    <div className={cn('flex items-center justify-center gap-3 py-10 text-sm text-slate-500 dark:text-slate-400', className)}>
       <Loader2 className="h-5 w-5 animate-spin text-nova-500" />
-      {label ?? 'Loading…'}
+      {label}
     </div>
   );
 }
 
-export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode }) {
+export function EmptyState({ icon, title, description, body, action }: { icon?: ReactNode; title: string; description?: string; body?: string; action?: ReactNode }) {
+  const copy = description ?? body;
   return (
     <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 px-6 py-12 text-center dark:border-white/15">
       {icon && <div className="mb-3 text-nova-500">{icon}</div>}
       <p className="font-semibold text-slate-800 dark:text-white">{title}</p>
-      {description && <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">{description}</p>}
+      {copy && <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">{copy}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

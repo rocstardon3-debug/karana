@@ -2,7 +2,7 @@ import { Suspense, lazy, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ThemeProvider } from './lib/theme';
-import AppShell from './components/AppShell';
+import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
 
 /* Public + auth pages load eagerly: they are the first paint. */
@@ -35,7 +35,7 @@ function FullPageSpinner() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-app">
       <div className="flex flex-col items-center gap-3">
-        <Spinner className="h-8 w-8" />
+        <Spinner />
         <p className="text-sm text-muted">Loading Nova…</p>
       </div>
     </div>

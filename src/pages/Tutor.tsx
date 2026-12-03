@@ -253,7 +253,7 @@ export default function Tutor() {
                     {message.content}
                   </div>
                   {message.role === 'assistant' && (
-                    <div className={cn('flex gap-2', message.role === 'user' && 'justify-end')}>
+                    <div className="flex gap-2">
                       <button
                         onClick={() => void speaker.speak(message.content, { rate: speed, lang: speechLangFor(profile?.accent) })}
                         className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300"

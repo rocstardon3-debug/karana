@@ -22,7 +22,12 @@ export const GOALS = [
   { value: 'interview_prep', label: 'Prepare for interviews', icon: '💼' },
 ] as const;
 
-export const DAILY_MINUTES = [5, 10, 15, 30] as const;
+export const DAILY_MINUTES = [
+  { value: 5, label: '5 minutes' },
+  { value: 10, label: '10 minutes' },
+  { value: 15, label: '15 minutes' },
+  { value: 30, label: '30 minutes' },
+] as const;
 
 export const TUTOR_MODES = [
   { value: 'teacher', label: 'Friendly teacher', hint: 'Nova teaches and corrects gently' },
